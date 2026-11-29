@@ -100,11 +100,96 @@ async function showLine(L){const d=$('#dlg'),tx=d.querySelector('.tx'),nx=d.quer
  if(L.k==='say'){nm.innerHTML=L.sp+(L.mood&&L.mood!=='기본'?`<small>${L.mood}</small>`:'');showPort(L.sp,L.mood);if(L.sp==='니베')Snd.sfx('chirp')}
  else{Object.values(onStage).forEach(o=>o.el.classList.remove('talk'))}
  nx.style.visibility='hidden';typing=typer(tx,L.text);await typing.p;typing=null;nx.style.visibility='visible';await waitTap()}
+const STORY_CG={
+ "EP006_SC02": {
+  "key": "cg006",
+  "art": "cut/ep006.webp",
+  "title": "니베의 부화"
+ },
+ "EP020_SC05": {
+  "key": "cg020",
+  "art": "cut/ep020.webp",
+  "title": "브리아의 부화"
+ },
+ "EP032_SC05": {
+  "key": "cg032",
+  "art": "cut/ep032.webp",
+  "title": "이그니스의 첫 숨"
+ },
+ "EP041_SC07": {
+  "key": "cg041",
+  "art": "cut/ep041.webp",
+  "title": "네리아의 부화"
+ },
+ "EP042_SC09": {
+  "key": "cg042",
+  "art": "cut/ep042.webp",
+  "title": "등대의 첫 입맞춤"
+ },
+ "EP044_SC10": {
+  "key": "cg044",
+  "art": "cut/ep044.webp",
+  "title": "항구의 새벽"
+ },
+ "EP048_SC08": {
+  "key": "cg048",
+  "art": "cut/ep048.webp",
+  "title": "동행을 멈추다"
+ },
+ "EP051_SC05": {
+  "key": "cg051",
+  "art": "cut/ep051.webp",
+  "title": "베일의 첫 날갯짓"
+ },
+ "EP066_SC06": {
+  "key": "cg066",
+  "art": "cut/ep066.webp",
+  "title": "녹스가 드러낸 기록"
+ },
+ "EP076_SC08": {
+  "key": "cg076",
+  "art": "cut/ep076.webp",
+  "title": "니베 구출"
+ },
+ "EP077_SC05": {
+  "key": "cg077",
+  "art": "cut/ep077.webp",
+  "title": "세레나의 각성"
+ },
+ "EP089_SC09": {
+  "key": "cg089",
+  "art": "cut/ep089.webp",
+  "title": "300년 만의 첫 일출"
+ },
+ "EP090_SC10": {
+  "key": "cg090",
+  "art": "cut/ep090.webp",
+  "title": "성 정원 엔딩"
+ }
+};
 const CUTSCENES={
  kael:{art:'cut/kael-meeting.webp',title:'카엘과의 첫 만남',origin:()=>({x:W*.27,y:396})},
  nive:{art:'cut/nive-birth.webp',title:'니베의 탄생',origin:()=>UI.cur==='story'?LB.pt(PRS.egg.fx,PRS.egg.fy-.04):({x:W*.43,y:460})},
  garden:{art:'bg/garden_awakened.webp',title:'정원의 첫 번째 잎',origin:()=>({x:W*.32,y:210}),unlock:'gardenAwakened'}
 };
+for(const [scene,entry] of Object.entries(STORY_CG)){
+ CUTSCENES[entry.key]={...entry,unlock:state=>state.cutscenes?.[entry.key]};
+}
+const ROMANCE_ADDITIONS={
+ EP042_SC09:[
+  {k:'say',sp:'아일라',mood:'부드럽게',text:'카엘. 가까이 와도 돼요.'},
+  {k:'nar',text:'카엘이 시선을 들어 아일라를 바라본다. 아일라가 그의 소매에 손을 얹고, 두 사람은 등대 계단에서 처음 입을 맞춘다.'}
+ ],
+ EP044_SC10:[
+  {k:'nar',text:'그날 밤 항구 여관에서 아일라가 카엘을 불러 세운다.'},
+  {k:'say',sp:'아일라',mood:'조용히',text:'오늘은 여기 있어 줘요.'},
+  {k:'nar',text:'두 사람은 함께 밤을 보낸다. 이른 새벽, 항구 안개가 창에 내려앉을 때 아일라가 카엘의 이마에 가만히 이마를 기댄다.'}
+ ]
+};
+for(const episode of STORY)for(const scene of episode.scenes){
+ const extra=ROMANCE_ADDITIONS[scene.id];
+ if(extra)scene.pre.push(...extra);
+}
 async function playCutscene(key){
  const overlay=$('#cutscene');
  if(!overlay.hidden)return false;
@@ -114,20 +199,25 @@ async function playCutscene(key){
  try{
   image.src=asset(art);
   try{await image.decode()}catch{return false}
-  const {x,y}=origin();
+  const {x,y}=origin?.()||{x:W/2,y:360};
   const radius=Math.hypot(Math.max(x,W-x),Math.max(y,720-y))+5;
   button.setAttribute('aria-label',title+' · 계속');
   overlay.hidden=false;
   button.focus({preventScroll:true});
   const motion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const reveal=image.animate(
+  Snd.sfx('careMagic');
+  const reveal=key.startsWith('cg')?image.animate([{opacity:0,transform:'scale(1.045)'},{opacity:1,transform:'scale(1)'}],{duration:motion?0:1000,easing:'ease-out',fill:'both'}):image.animate(
    [{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${radius}px at ${x}px ${y}px)`}],
    {duration:motion?0:850,easing:'cubic-bezier(.22,.75,.25,1)'}
   );
   await new Promise(resolve=>{
    button.onclick=()=>{if(reveal.playState==='running')reveal.finish();else resolve()};
-   reveal.finished.then(()=>button.classList.add('ready'));
+   reveal.finished.then(()=>button.classList.add('ready')).catch(()=>{});
   });
+  button.onclick=null;
+  button.classList.remove('ready');
+  await overlay.animate([{opacity:1},{opacity:0}],{duration:motion?0:430,easing:'ease-in-out'}).finished;
+  reveal.cancel();
   return true;
  }finally{
   button.onclick=null;button.classList.remove('ready');overlay.hidden=true;
@@ -146,7 +236,7 @@ async function hook(sc,i){
   awakenGarden(sc);
  }
  if(sc.id!=='EP006_SC02')return;
- if(i===8){Snd.sfx('crack');vib(60);shake();await showStoryCutscene('nive')}
+ if(i===8){Snd.sfx('crack');vib(60);shake()}
  if(i===13&&!S.hatched){S.hatched=true;flashFx();Snd.sfx('hatch');vib([120,60,200]);setScene(sc,true);fx.burst(W*.52,520,26)}
 }
 async function playLines(lines,start,sc){
@@ -155,6 +245,8 @@ async function playLines(lines,start,sc){
  for(let i=start;i<lines.length&&!skipLines;i++){S.pos.li=i;persist();await hook(sc,i);await showLine(lines[i])}
  $('#skipDialogue').hidden=true;
  $('#dlg').style.display='none';$('#doc').classList.remove('on');
+ const cg=STORY_CG[sc.id];
+ if(cg&&lines===sc.pre&&lines.length)await showStoryCutscene(cg.key);
 }
 $('#skipDialogue').onclick=()=>{
  if(UI.block)return;

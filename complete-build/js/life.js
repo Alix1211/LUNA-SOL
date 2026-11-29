@@ -259,7 +259,7 @@ function renderMarket(mode){
  if(mode==='journal'){
   const cuts=el('div','journal-cuts');
   for(const [key,cut] of Object.entries(CUTSCENES)){
-   if(cut.unlock&&!S.done[cut.unlock])continue;
+   if(typeof cut.unlock==='function'?!cut.unlock(S):cut.unlock&&!S.done[cut.unlock])continue;
    const button=el('button','btn sm',cut.title);button.type='button';
    button.onclick=()=>playCutscene(key);
    cuts.appendChild(button);
