@@ -897,12 +897,24 @@ async function boot(){installInterfaceArt();fit();addEventListener('resize',fit)
  LB=new Loc($('#bgwrap'),true);LR=new Loc($('#roombg'));LC=new Loc($('#carebg'));initWork();
  $('#ghost').style.position='absolute';
  const bc=$('#bContinue'),bn=$('#bNew');bc.disabled=!hasSave();bc.classList.toggle('pulse',hasSave());
- await preload();
+ // A stalled WebView image request must not keep the native screen black.
+ await Promise.race([preload(),sleep(4500)]);
  LB.set('gate_restored',[]);go('title');await fade(false);
  document.addEventListener('pointerdown',()=>Snd.init(),{once:true});
  bc.onclick=()=>{if(!bc.disabled)startGame(false)};
  let arm=0;bn.onclick=()=>{if(hasSave()&&!arm){arm=1;bn.textContent='정말 처음부터 시작할까요?';setTimeout(()=>{arm=0;bn.textContent='새로 시작'},2600);return}startGame(true)};
  if(!hasSave())bn.classList.remove('ghost');
  window.__g={get S(){return S},go,openFree,openRoom,openCare,startGame,tipSeq,toast,WK,UI,LB,LW,LR,LC,fx,Snd,spawn,after,vis,runGame}}
-boot();
+boot().catch(error=>{
+ console.error('Luna Sol failed to start',error);
+ const message=document.createElement('div');
+ message.setAttribute('role','alert');
+ message.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#211818;color:#fff2d2;display:grid;place-content:center;gap:16px;text-align:center;font:20px system-ui';
+ message.textContent='루나솔 시작 화면을 열지 못했어요.';
+ const retry=document.createElement('button');
+ retry.textContent='다시 열기';
+ retry.onclick=()=>location.reload();
+ message.append(retry);
+ document.body.append(message);
+});
 
