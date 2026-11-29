@@ -138,8 +138,9 @@ function decorateAction(button,key){
 }
 function installInterfaceArt(){
  $('#work').style.setProperty('--bench-art','url("'+asset('ui/workbench.webp')+'")');
- for(const [id,key] of [['bContinue','gate'],['bNew','lantern'],['previewStart','journal'],['menuBtn','journal'],['marketBack','gate'],['lifeForest','forest'],['lifeJournal','journal']]){
+ for(const [id,key] of [['bContinue','gate'],['bNew','lantern'],['menuBtn','journal'],['marketBack','gate'],['lifeForest','forest'],['lifeJournal','journal']]){
   const button=$('#'+id);
+  if(!button)continue;
   button.classList.add('emblem-button');
   button.style.setProperty('--ui-emblem','url("'+asset('ui/'+key+'.webp')+'")');
  }
